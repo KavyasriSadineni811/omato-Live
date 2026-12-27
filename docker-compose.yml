@@ -1,0 +1,38 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      NODE_ENV: "production"
+      JWT_SECRET: "${JWT_SECRET:-tomato_live_change_me_in_prod}"
+      PAYMENT_WEBHOOK_SECRET: "${PAYMENT_WEBHOOK_SECRET:-whsec_aiopen_r2_test}"
+      ENABLE_EVAL_HOOKS: "${ENABLE_EVAL_HOOKS:-true}"
+      REDIS_URL: "redis://redis:6379"
+      SQLITE_PATH: "/app/data/tomato.sqlite"
+      OFFER_TIMEOUT_MS: "30000"
+      RIDER_SILENCE_MS: "60000"
+      ENABLE_BATCHING: "true"
+      RATE_LIMIT_ENABLED: "true"
+    volumes:
+      - tomato_data:/app/data
+
+volumes:
+  tomato_data:
